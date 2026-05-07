@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#faf8f5">
+<title>我的记录</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23f0a040'/><text x='50' y='68' text-anchor='middle' fill='white' font-size='55' font-family='sans-serif'>录</text></svg>">
+<style>
+:root{
+  --bg:#faf8f5;--card:#fff;--text:#1a1a1a;--text2:#999;--border:rgba(0,0,0,.06);
+  --accent:#f0a040;--accent2:#e89030;--red:#e85d5d;--green:#4caf84;--blue:#5b9bd5;
+  --purple:#9b7ec4;--radius:16px;--shadow:0 2px 16px rgba(0,0,0,.06);
+  --safe-b:env(safe-area-inset-bottom,16px);--nav-h:64px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;user-select:none}
+body.lock{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 20px)}
+
+/* Nav */
+.nav{position:sticky;top:0;z-index:100;background:rgba(250,248,245,.85);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:12px 20px 8px;display:flex;justify-content:space-between;align-items:center}
+.nav h1{font-size:24px;font-weight:700;letter-spacing:-.3px}
+.nav-date{font-size:13px;color:var(--text2)}
+.nav-actions{display:flex;gap:12px}
+.nav-btn{width:36px;height:36px;border-radius:50%;border:none;background:var(--card);color:var(--text);font-size:16px;cursor:pointer;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.nav-btn:active{transform:scale(.92)}
+
+/* Content */
+.content{padding:0 16px 24px}
+.content-tab{display:none}
+.content-tab.active{display:block}
+
+/* Cards */
+.card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:10px;box-shadow:var(--shadow);position:relative;transition:transform .15s,box-shadow .2s;cursor:pointer;border:1px solid var(--border)}
+.card:active{transform:scale(.985);box-shadow:0 1px 8px rgba(0,0,0,.04)}
+.card.pinned{border-left:3px solid var(--accent)}
+.card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.card-title{font-size:16px;font-weight:600;flex:1;line-height:1.3}
+.card-menu{width:28px;height:28px;border-radius:50%;border:none;background:transparent;color:var(--text2);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:4px}
+.card-preview{font-size:13px;color:var(--text2);line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.card-footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.card-tags{display:flex;gap:4px;flex-wrap:wrap}
+.tag{font-size:10px;padding:3px 8px;border-radius:10px;font-weight:500;white-space:nowrap}
+.card-time{font-size:11px;color:var(--text2);white-space:nowrap}
+.pin-icon{position:absolute;top:10px;right:10px;font-size:12px;opacity:.4}
+
+/* Empty */
+.empty{text-align:center;padding:80px 20px;color:var(--text2)}
+.empty>div:first-child{font-size:56px;margin-bottom:16px;opacity:.6}
+.empty h3{font-size:17px;color:var(--text);margin-bottom:4px}
+.empty p{font-size:13px}
+
+/* FAB */
+.fab{position:fixed;bottom:calc(24px + var(--safe-b) + var(--nav-h));right:20px;width:52px;height:52px;border-radius:50%;
+background:var(--accent);color:#fff;border:none;font-size:26px;cursor:pointer;
+box-shadow:0 4px 20px rgba(240,160,64,.35);z-index:200;transition:transform .2s,box-shadow .2s;
+display:flex;align-items:center;justify-content:center}
+.fab:active{transform:scale(.88);box-shadow:0 2px 12px rgba(240,160,64,.25)}
+
+/* Bottom Nav */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;height:var(--nav-h);background:rgba(255,255,255,.9);
+backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--border);
+display:flex;align-items:center;justify-content:space-around;padding-bottom:var(--safe-b);z-index:200}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:2px;border:none;background:none;color:var(--text2);
+font-size:10px;cursor:pointer;padding:6px 12px;transition:color .2s}
+.nav-item.active{color:var(--accent);font-weight:600}
+.nav-item .ico{font-size:22px;transition:transform .2s}
+.nav-item:active .ico{transform:scale(.85)}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:300;
+align-items:flex-end;justify-content:center;animation:fadeIn .2s}
+.modal-overlay.show{display:flex}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal{background:var(--card);width:100%;max-width:500px;border-radius:20px 20px 0 0;
+padding:24px 20px calc(24px + var(--safe-b));max-height:88vh;overflow-y:auto;animation:slideUp .25s ease-out}
+.modal h3{font-size:18px;font-weight:700;margin-bottom:20px}
+.form-row{margin-bottom:16px}
+.form-row label{display:block;font-size:12px;color:var(--text2);margin-bottom:5px;font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+.form-row input,.form-row textarea,.form-row select{
+width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);
+color:var(--text);font-size:15px;font-family:inherit;transition:border-color .2s}
+.form-row input:focus,.form-row textarea:focus{outline:none;border-color:var(--accent)}
+.form-row textarea{resize:none;min-height:100px}
+.btn{width:100%;padding:13px;border-radius:12px;border:none;font-size:15px;font-weight:600;cursor:pointer;transition:opacity .15s}
+.btn:active{opacity:.8}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-outline{background:transparent;color:var(--text2);margin-top:6px}
+.btn-danger{background:#fff0f0;color:var(--red)}
+.btn-sm{width:auto;padding:8px 16px;font-size:13px;border-radius:10px}
+
+/* Tag select */
+.tag-grid{display:flex;flex-wrap:wrap;gap:6px}
+.tag-chip{padding:7px 14px;border-radius:14px;border:1px solid var(--border);background:var(--bg);color:var(--text2);font-size:12px;cursor:pointer;transition:all .15s}
+.tag-chip.selected{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tag-chip.create{border-style:dashed}
+
+/* Calendar */
+.cal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.cal-header button{background:none;border:none;font-size:18px;cursor:pointer;color:var(--text);padding:6px 10px}
+.cal-header .month{font-size:17px;font-weight:700}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal-day-label{font-size:11px;color:var(--text2);padding:6px 0}
+.cal-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:13px;cursor:pointer;position:relative;transition:background .15s}
+.cal-day:hover{background:var(--bg)}
+.cal-day.today{background:var(--accent);color:#fff;font-weight:700}
+.cal-day.has-entries::after{content:'';position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+.cal-day.today.has-entries::after{background:#fff}
+.cal-day.gray{color:#ddd;pointer-events:none}
+.day-entries{margin-top:16px}
+.day-entries h4{font-size:14px;color:var(--text2);margin-bottom:10px}
+
+/* Quick add */
+.quick-add{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}
+.quick-btn{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s;box-shadow:var(--shadow)}
+.quick-btn:active{background:var(--bg);transform:scale(.97)}
+.quick-btn .quick-ico{font-size:26px;margin-bottom:4px;display:block}
+
+/* Context menu */
+.ctx-menu{display:none;position:fixed;background:var(--card);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.15);z-index:400;min-width:140px;overflow:hidden;animation:fadeIn .15s}
+.ctx-menu.show{display:block}
+.ctx-menu button{display:block;width:100%;padding:12px 16px;border:none;background:none;font-size:14px;text-align:left;cursor:pointer;transition:background .1s}
+.ctx-menu button:active{background:var(--bg)}
+.ctx-menu button.danger{color:var(--red)}
+
+/* Settings */
+.setting-group{margin-bottom:24px}
+.setting-group h3{font-size:13px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.setting-item{background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;box-shadow:var(--shadow);cursor:pointer}
+.setting-item:active{background:var(--bg)}
+.setting-item .si-left{font-size:15px}
+.setting-item .si-right{color:var(--text2);font-size:13px;display:flex;align-items:center;gap:4px}
+.setting-item .arrow{color:var(--text2);font-size:14px}
+
+/* Password lock */
+.lock-screen{display:none;position:fixed;inset:0;background:var(--bg);z-index:500;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.lock-screen.show{display:flex}
+.lock-screen .lock-ico{font-size:56px}
+.lock-screen h2{font-size:20px}
+.lock-screen p{font-size:13px;color:var(--text2)}
+.pin-input{display:flex;gap:10px}
+.pin-input input{width:40px;height:48px;border-radius:12px;border:1px solid var(--border);text-align:center;font-size:22px;font-weight:700;background:var(--card);color:var(--text)}
+.pin-input input:focus{outline:none;border-color:var(--accent)}
+.pin-error{font-size:12px;color:var(--red);display:none}
+
+/* Toast */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;z-index:600;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}
+.stat-card{background:var(--card);border-radius:14px;padding:16px;text-align:center;box-shadow:var(--shadow)}
+.stat-num{font-size:28px;font-weight:700;color:var(--accent)}
+.stat-label{font-size:11px;color:var(--text2);margin-top:2px}
+
+/* Audio record */
+.rec-display{text-align:center;padding:20px 0}
+.rec-display .rec-time{font-size:42px;font-weight:200;letter-spacing:2px;margin-bottom:12px}
+.rec-display .rec-wave{height:40px;display:flex;align-items:center;justify-content:center;gap:3px;margin-bottom:16px}
+.rec-wave .bar{width:3px;border-radius:2px;background:var(--accent);transition:height .1s}
+.rec-btn{width:64px;height:64px;border-radius:50%;border:3px solid var(--red);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;margin:0 auto;transition:all .2s}
+.rec-btn.recording{background:var(--red);border-color:var(--red)}
+.rec-btn .rec-dot{width:20px;height:20px;border-radius:50%;background:var(--red)}
+.rec-btn.recording .rec-dot{border-radius:4px;width:14px;height:14px;background:#fff}
+
+/* File upload area */
+.upload-area{border:2px dashed var(--border);border-radius:14px;padding:30px;text-align:center;cursor:pointer;transition:border-color .2s}
+.upload-area:hover{border-color:var(--accent)}
+.upload-area .upload-ico{font-size:36px;margin-bottom:8px}
+.upload-area p{font-size:13px;color:var(--text2)}
+.upload-area input{display:none}
+</style>
+</head>
+<body class="lock">
+
+<!-- Lock Screen -->
+<div class="lock-screen show" id="lockScreen">
+  <div class="lock-ico">🔐</div>
+  <h2>我的记录</h2>
+  <p id="lockMsg">输入密码解锁</p>
+  <div class="pin-input" id="pinInputs">
+    <input type="password" maxlength="1" inputmode="numeric" pattern="[0-9]" oninput="handlePinInput(this)">
+    <input type="password" maxlength="1" inputmode="numeric" pattern="[0-9]" oninput="handlePinInput(this)">
+    <input type="password" maxlength="1" inputmode="numeric" pattern="[0-9]" oninput="handlePinInput(this)">
+    <input type="password" maxlength="1" inputmode="numeric" pattern="[0-9]" oninput="handlePinInput(this)">
+  </div>
+  <p class="pin-error" id="pinError">密码错误，请重试</p>
+  <button class="btn btn-outline btn-sm" onclick="resetPassword()" style="margin-top:8px">重置密码</button>
+</div>
+
+<!-- Nav -->
+<div class="nav">
+  <div>
+    <h1 id="navTitle">我的记录</h1>
+    <div class="nav-date" id="navDate"></div>
+  </div>
+  <div class="nav-actions">
+    <button class="nav-btn" onclick="switchView('search')" title="搜索">🔍</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Context Menu -->
+<div class="ctx-menu" id="ctxMenu"></div>
+
+<!-- Content Tabs -->
+<div class="content" id="contentHome" style="display:block">
+  <!-- Quick Add -->
+  <div class="quick-add">
+    <button class="quick-btn" onclick="showAdd('text')"><span class="quick-ico">📝</span>文字笔记</button>
+    <button class="quick-btn" onclick="showAdd('audio')"><span class="quick-ico">🎙️</span>语音记录</button>
+    <button class="quick-btn" onclick="showAdd('file')"><span class="quick-ico">📁</span>上传文件</button>
+    <button class="quick-btn" onclick="showAdd('reminder')"><span class="quick-ico">⏰</span>添加提醒</button>
+  </div>
+
+  <!-- Filter -->
+  <div style="display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap" id="tagFilter"></div>
+
+  <!-- Entry list -->
+  <div id="entryList"></div>
+</div>
+
+<div class="content" id="contentCalendar" style="display:none">
+  <div class="cal-header">
+    <button onclick="calShift(-1)">◀</button>
+    <span class="month" id="calMonth"></span>
+    <button onclick="calShift(1)">▶</button>
+  </div>
+  <div class="cal-grid" id="calGrid"></div>
+  <div class="day-entries" id="dayEntries"></div>
+</div>
+
+<div class="content" id="contentSearch" style="display:none">
+  <div style="margin-bottom:16px">
+    <input type="text" id="searchBox" placeholder="搜索记录..." style="width:100%;padding:12px 16px;border-radius:14px;border:1px solid var(--border);background:var(--card);font-size:15px" oninput="doSearch()">
+  </div>
+  <div id="searchResults"></div>
+</div>
+
+<div class="content" id="contentSettings" style="display:none">
+  <div class="stats-grid" id="statsGrid"></div>
+  <div class="setting-group">
+    <h3>数据管理</h3>
+    <div class="setting-item" onclick="exportData()"><span class="si-left">💾 导出备份</span><span class="si-right">JSON <span class="arrow">›</span></span></div>
+    <div class="setting-item" onclick="document.getElementById('importFile').click()"><span class="si-left">📥 导入恢复</span><span class="si-right"><span class="arrow">›</span></span></div>
+    <div class="setting-item" onclick="changePassword()"><span class="si-left">🔐 修改密码</span><span class="si-right"><span class="arrow">›</span></span></div>
+    <div class="setting-item" onclick="clearAllData()"><span class="si-left" style="color:var(--red)">🗑 清除所有数据</span><span class="si-right"><span class="arrow">›</span></span></div>
+  </div>
+  <div class="setting-group">
+    <h3>标签管理</h3>
+    <div id="tagManageList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+  </div>
+  <input type="file" id="importFile" style="display:none" onchange="importData(this)" accept=".json">
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+  <button class="nav-item active" onclick="switchView('home')" id="navHome"><span class="ico">🏠</span>首页</button>
+  <button class="nav-item" onclick="switchView('calendar')" id="navCal"><span class="ico">📅</span>日历</button>
+  <button class="nav-item" onclick="switchView('search')" id="navSearch"><span class="ico">🔍</span>搜索</button>
+  <button class="nav-item" onclick="switchView('settings')" id="navSet"><span class="ico">⚙️</span>设置</button>
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="showAdd('text')">+</button>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal" id="modalInner"></div>
+</div>
+
+<script>
+// ==================== DATA LAYER ====================
+const DB_NAME='BrainDB',DB_VER=2;
+let db,tags=[],entries=[];
+let calYear,calMonth,selectedDay=null;
+let password='';
+let currentFilter='all';
+let ctxTarget=null;
+
+const TAG_COLORS=['#f0a040','#5b9bd5','#4caf84','#e85d5d','#9b7ec4','#6cbdb5','#e8986e','#7ba3cc'];
+const DEFAULT_TAGS=[
+  {id:'t1',name:'工作',color:TAG_COLORS[0]},
+  {id:'t2',name:'生活',color:TAG_COLORS[1]},
+  {id:'t3',name:'灵感',color:TAG_COLORS[2]},
+  {id:'t4',name:'学习',color:TAG_COLORS[3]},
+  {id:'t5',name:'项目',color:TAG_COLORS[4]},
+];
+
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open(DB_NAME,DB_VER);
+    req.onupgradeneeded=e=>{
+      const d=e.target.result;
+      if(!d.objectStoreNames.contains('entries')) d.createObjectStore('entries',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('tags')) d.createObjectStore('tags',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('settings')) d.createObjectStore('settings',{keyPath:'key'});
+    };
+    req.onsuccess=e=>{db=e.target.result;resolve(db)};
+    req.onerror=reject;
+  });
+}
+
+function dbAll(store){return new Promise(r=>{const tx=db.transaction(store,'readonly');const s=tx.objectStore(store);const req=s.getAll();req.onsuccess=()=>r(req.result||[])})}
+function dbPut(store,data){return new Promise(r=>{const tx=db.transaction(store,'readwrite');const s=tx.objectStore(store);if(!data.id)data.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);s.put(data);tx.oncomplete=()=>r(data)})}
+function dbDel(store,id){return new Promise(r=>{const tx=db.transaction(store,'readwrite');tx.objectStore(store).delete(id);tx.oncomplete=()=>r()})}
+function dbGet(store,id){return new Promise(r=>{const tx=db.transaction(store,'readonly');const req=tx.objectStore(store).get(id);req.onsuccess=()=>r(req.result)})}
+
+async function loadAll(){
+  tags=await dbAll('tags');
+  entries=await dbAll('entries');
+  if(tags.length===0){for(const t of DEFAULT_TAGS) await dbPut('tags',t);tags=DEFAULT_TAGS;}
+  const s=await dbAll('settings');
+  const pwd=s.find(x=>x.key==='password');
+  if(pwd) password=pwd.value;
+}
+
+// ==================== PASSWORD ====================
+let pinBuffer='';
+window.handlePinInput=function(el){
+  el.value=el.value.replace(/[^0-9]/g,'');
+  const inputs=document.querySelectorAll('#pinInputs input');
+  const idx=Array.from(inputs).indexOf(el);
+  if(el.value&&idx<3) inputs[idx+1].focus();
+  const all=Array.from(inputs).map(i=>i.value).join('');
+  if(all.length===4) verifyPin(all);
+};
+function verifyPin(pin){
+  if(!password){
+    password=pin;
+    dbPut('settings',{key:'password',value:pin});
+    unlockApp();
+    toast('密码已设置 ✅');
+    return;
+  }
+  if(pin===password){unlockApp()}else{
+    document.getElementById('pinError').style.display='block';
+    document.querySelectorAll('#pinInputs input').forEach(i=>i.value='');
+    document.querySelector('#pinInputs input').focus();
+  }
+}
+function unlockApp(){
+  document.getElementById('lockScreen').classList.remove('show');
+  document.body.classList.remove('lock');
+  document.querySelector('#pinInputs input')?.blur();
+}
+function lockApp(){
+  document.getElementById('lockScreen').classList.add('show');
+  document.body.classList.add('lock');
+  document.querySelectorAll('#pinInputs input').forEach(i=>i.value='');
+  pinBuffer='';
+  document.getElementById('pinError').style.display='none';
+  document.getElementById('lockMsg').textContent=password?'输入密码解锁':'设置新密码（4位数字）';
+  setTimeout(()=>document.querySelector('#pinInputs input')?.focus(),300);
+}
+window.resetPassword=function(){
+  if(!password){toast('未设置密码');return}
+  if(!confirm('重置密码将清除密码保护，确定？'))return;
+  password='';
+  dbDel('settings','password');
+  toast('密码已清除');
+  lockApp();
+};
+window.changePassword=function(){
+  const old=prompt('输入当前密码（4位数字）：');
+  if(old!==password){toast('密码错误');return}
+  const n=prompt('输入新密码（4位数字）：');
+  if(!n||n.length!==4||!/^\d{4}$/.test(n)){toast('请输入4位数字密码');return}
+  password=n;
+  dbPut('settings',{key:'password',value:n});
+  toast('密码已更新 ✅');
+};
+
+// ==================== VIEWS ====================
+window.switchView=function(view){
+  document.getElementById('contentHome').style.display=view==='home'?'block':'none';
+  document.getElementById('contentCalendar').style.display=view==='calendar'?'block':'none';
+  document.getElementById('contentSearch').style.display=view==='search'?'block':'none';
+  document.getElementById('contentSettings').style.display=view==='settings'?'block':'none';
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const fab=document.querySelector('.fab');
+  if(view==='home'){document.getElementById('navHome').classList.add('active');fab.style.display='flex';document.getElementById('navTitle').textContent='我的记录';renderHome()}
+  else if(view==='calendar'){document.getElementById('navCal').classList.add('active');fab.style.display='none';document.getElementById('navTitle').textContent='日历';renderCalendar()}
+  else if(view==='search'){document.getElementById('navSearch').classList.add('active');fab.style.display='none';document.getElementById('navTitle').textContent='搜索'}
+  else if(view==='settings'){document.getElementById('navSet').classList.add('active');fab.style.display='none';document.getElementById('navTitle').textContent='设置';renderSettings()}
+};
+
+// ==================== HOME ====================
+function renderHome(){
+  renderTagFilter();
+  renderEntryList();
+}
+
+function renderTagFilter(){
+  const el=document.getElementById('tagFilter');
+  let h=`<button class="tag-chip${currentFilter==='all'?' selected':''}" onclick="filterBy('all')">全部</button>`;
+  h+=`<button class="tag-chip${currentFilter==='pinned'?' selected':''}" onclick="filterBy('pinned')">⭐ 置顶</button>`;
+  for(const t of tags){
+    h+=`<button class="tag-chip${currentFilter===t.id?' selected':''}" onclick="filterBy('${t.id}')" style="${currentFilter===t.id?'background:'+t.color+';border-color:'+t.color:''}">${t.name}</button>`;
+  }
+  el.innerHTML=h;
+}
+
+function filterBy(f){currentFilter=f;renderHome()}
+
+function renderEntryList(){
+  const el=document.getElementById('entryList');
+  let list=[...entries];
+
+  // Filter
+  if(currentFilter==='pinned') list=list.filter(e=>e.isPinned);
+  else if(currentFilter!=='all') list=list.filter(e=>(e.tags||[]).includes(currentFilter));
+
+  // Sort: pinned first, then by createdAt desc
+  list.sort((a,b)=>{
+    if(a.isPinned&&!b.isPinned) return -1;
+    if(!a.isPinned&&b.isPinned) return 1;
+    return new Date(b.createdAt)-new Date(a.createdAt);
+  });
+
+  if(list.length===0){
+    el.innerHTML=`<div class="empty"><div>📭</div><h3>暂无记录</h3><p>点击下方 + 开始记录吧</p></div>`;
+    return;
+  }
+
+  let h='';
+  for(const e of list){
+    const tagEls=(e.tags||[]).map(tid=>{
+      const t=tags.find(x=>x.id===tid);
+      return t?`<span class="tag" style="background:${t.color}20;color:${t.color}">${t.name}</span>`:'';
+    }).join('');
+    const time=new Date(e.createdAt).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const preview=getPreview(e);
+    const icon=getIcon(e);
+
+    h+=`<div class="card${e.isPinned?' pinned':''}" onclick="openEntry('${e.id}')">
+      ${e.isPinned?'<span class="pin-icon" style="opacity:1">📌</span>':''}
+      <div class="card-header">
+        <span class="card-title">${icon} ${esc(e.title||'无标题')}</span>
+        <button class="card-menu" onclick="event.stopPropagation();showCtx(event,'${e.id}')">⋯</button>
+      </div>
+      <div class="card-preview">${esc(preview)}</div>
+      <div class="card-footer">
+        <div class="card-tags">${tagEls}</div>
+        <span class="card-time">${time}</span>
+      </div>
+    </div>`;
+  }
+  el.innerHTML=h;
+}
+
+function getPreview(e){
+  if(e.type==='text') return e.content||'';
+  if(e.type==='audio') return `🎙️ 录音 · ${fmtDuration(e.duration||0)}`;
+  if(e.type==='file') return `📎 ${e.fileName||'文件'} · ${((e.fileSize||0)/1024/1024).toFixed(1)}MB`;
+  if(e.type==='reminder'){
+    const dt=e.dateTime?new Date(e.dateTime).toLocaleString('zh-CN'):'';
+    return `⏰ ${dt}${e.completed?' ✅ 已完成':''}${e.repeat&&e.repeat!=='none'?' 🔁 重复':''}`;
+  }
+  return '';
+}
+
+function getIcon(e){
+  if(e.type==='text') return '📝';
+  if(e.type==='audio') return '🎙️';
+  if(e.type==='file') return '📁';
+  if(e.type==='reminder') return e.completed?'✅':'⏰';
+  return '📌';
+}
+
+function fmtDuration(s){const m=Math.floor(s/60),sec=Math.floor(s%60);return `${m}:${sec.toString().padStart(2,'0')}`}
+
+// Context menu
+window.showCtx=function(e,id){
+  e.stopPropagation();
+  const ent=entries.find(x=>x.id===id);
+  if(!ent) return;
+  ctxTarget=ent;
+  const menu=document.getElementById('ctxMenu');
+  let h='';
+  h+=`<button onclick="togglePin('${id}')">${ent.isPinned?'📌 取消置顶':'📌 置顶'}</button>`;
+  h+=`<button onclick="openEntry('${id}')">✏️ 编辑</button>`;
+  h+=`<button class="danger" onclick="deleteEntry('${id}')">🗑 删除</button>`;
+  menu.innerHTML=h;
+  menu.style.left=Math.min(e.clientX,window.innerWidth-150)+'px';
+  menu.style.top=Math.min(e.clientY,window.innerHeight-160)+'px';
+  menu.classList.add('show');
+  setTimeout(()=>document.addEventListener('click',closeCtx,{once:true}),50);
+};
+function closeCtx(){document.getElementById('ctxMenu').classList.remove('show');ctxTarget=null}
+
+window.togglePin=async function(id){
+  const e=entries.find(x=>x.id===id);
+  if(!e) return;
+  e.isPinned=!e.isPinned;
+  await dbPut('entries',e);
+  toast(e.isPinned?'已置顶 📌':'已取消置顶');
+  closeCtx();
+  renderHome();
+};
+
+window.deleteEntry=async function(id){
+  await dbDel('entries',id);
+  entries=entries.filter(x=>x.id!==id);
+  closeCtx();
+  renderHome();
+  toast('已删除');
+};
+
+window.openEntry=function(id){
+  const e=entries.find(x=>x.id===id);
+  if(!e) return;
+  showEdit(e);
+};
+
+// ==================== ADD / EDIT ====================
+window.showAdd=function(type){
+  const m=document.getElementById('modalInner');
+  const tagOpts=tags.map(t=>`<span class="tag-chip" onclick="this.classList.toggle('selected')" data-tid="${t.id}" style="border-color:${t.color}">${t.name}</span>`).join('');
+  if(type==='text') m.innerHTML=`
+    <h3>📝 文字笔记</h3>
+    <div class="form-row"><input id="fTitle" placeholder="标题"></div>
+    <div class="form-row"><label>标签</label><div class="tag-grid" id="fTags">${tagOpts}<span class="tag-chip create" onclick="createTag()">+ 新建标签</span></div></div>
+    <div class="form-row"><textarea id="fContent" placeholder="写点什么..."></textarea></div>
+    <button class="btn btn-primary" onclick="saveEntry('text')">保存</button>
+    <button class="btn btn-outline" onclick="closeModal()">取消</button>`;
+  else if(type==='audio') m.innerHTML=`
+    <h3>🎙️ 录音</h3>
+    <div class="form-row"><input id="fATitle" placeholder="录音标题"></div>
+    <div class="form-row"><label>标签</label><div class="tag-grid" id="fTags">${tagOpts}<span class="tag-chip create" onclick="createTag()">+ 新建标签</span></div></div>
+    <div class="rec-display">
+      <div class="rec-time" id="recTime">00:00</div>
+      <div class="rec-wave" id="recWave"></div>
+      <button class="rec-btn" id="recBtn" onclick="toggleRec()"><div class="rec-dot"></div></button>
+    </div>
+    <button class="btn btn-primary" id="saveAudioBtn" onclick="saveAudio()" disabled>保存录音</button>
+    <button class="btn btn-outline" onclick="closeModal()">取消</button>`;
+  else if(type==='file') m.innerHTML=`
+    <h3>📁 上传文件</h3>
+    <div class="form-row"><input id="fFTitle" placeholder="文件标题（可选）"></div>
+    <div class="form-row"><label>标签</label><div class="tag-grid" id="fTags">${tagOpts}<span class="tag-chip create" onclick="createTag()">+ 新建标签</span></div></div>
+    <label class="upload-area" id="uploadArea">
+      <div class="upload-ico">📤</div>
+      <p>点击选择文件</p>
+      <p id="fileInfo" style="font-size:12px;margin-top:4px"></p>
+      <input type="file" id="fFile" onchange="onFileSelect()">
+    </label>
+    <button class="btn btn-primary" id="saveFileBtn" onclick="saveFile()" disabled>保存文件</button>
+    <button class="btn btn-outline" onclick="closeModal()">取消</button>`;
+  else if(type==='reminder') m.innerHTML=`
+    <h3>⏰ 提醒</h3>
+    <div class="form-row"><input id="fRTitle" placeholder="提醒内容"></div>
+    <div class="form-row"><label>标签</label><div class="tag-grid" id="fTags">${tagOpts}<span class="tag-chip create" onclick="createTag()">+ 新建标签</span></div></div>
+    <div class="form-row"><label>提醒时间</label><input type="datetime-local" id="fRTime"></div>
+    <div class="form-row"><label>重复</label><select id="fRRepeat"><option value="none">不重复</option><option value="daily">每天</option><option value="weekly">每周</option><option value="monthly">每月</option></select></div>
+    <button class="btn btn-primary" onclick="saveEntry('reminder')">保存提醒</button>
+    <button class="btn btn-outline" onclick="closeModal()">取消</button>`;
+  document.getElementById('modal').classList.add('show');
+};
+
+function showEdit(e){
+  const m=document.getElementById('modalInner');
+  const tagOpts=tags.map(t=>`<span class="tag-chip${(e.tags||[]).includes(t.id)?' selected':''}" onclick="this.classList.toggle('selected')" data-tid="${t.id}" style="border-color:${t.color}">${t.name}</span>`).join('');
+  if(e.type==='text') m.innerHTML=`
+    <h3>编辑笔记</h3>
+    <div class="form-row"><input id="fTitle" value="${esc(e.title||'')}"></div>
+    <div class="form-row"><label>标签</label><div class="tag-grid" id="fTags">${tagOpts}<span class="tag-chip create" onclick="createTag()">+ 新建标签</span></div></div>
+    <div class="form-row"><textarea id="fContent">${esc(e.content||'')}</textarea></div>
+    <button class="btn btn-primary" onclick="updateEntry('${e.id}','text')">更新</button>
+    <button class="btn btn-outline" onclick="closeModal()">取消</button>`;
+  else if(e.type==='reminder') m.innerHTML=`
+    <h3>编辑提醒</h3>
+    <div class="form-row"><input id="fRTitle" value="${esc(e.title||'')}"></div>
+    <div class="form-row"><label>标签</label><div class="tag-grid" id="fTags">${tagOpts}<span class="tag-chip create" onclick="createTag()">+ 新建标签</span></div></div>
+    <div class="form-row"><label>提醒时间</label><input type="datetime-local" id="fRTime" value="${e.dateTime||''}"></div>
+    <div class="form-row"><label>重复</label><select id="fRRepeat"><option value="none" ${e.repeat==='none'?'selected':''}>不重复</option><option value="daily" ${e.repeat==='daily'?'selected':''}>每天</option><option value="weekly" ${e.repeat==='weekly'?'selected':''}>每周</option><option value="monthly" ${e.repeat==='monthly'?'selected':''}>每月</option></select></div>
+    <div class="form-row"><label><input type="checkbox" id="fRCompleted" ${e.completed?'checked':''}> 已完成</label></div>
+    <button class="btn btn-primary" onclick="updateEntry('${e.id}','reminder')">更新</button>
+    <button class="btn btn-outline" onclick="closeModal()">取消</button>`;
+  else if(e.type==='audio') m.innerHTML=`
+    <h3>编辑录音</h3>
+    <div class="form-row"><input id="fATitle" value="${esc(e.title||'')}"></div>
+    <div class="form-row"><label>标签</label><div class="tag-grid" id="fTags">${tagOpts}<span class="tag-chip create" onclick="createTag()">+ 新建标签</span></div></div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:12px">🎙️ ${fmtDuration(e.duration||0)}</p>
+    <button class="btn btn-primary" onclick="updateEntry('${e.id}','audio')">更新</button>
+    <button class="btn btn-outline" onclick="closeModal()">取消</button>`;
+  else if(e.type==='file') m.innerHTML=`
+    <h3>编辑文件</h3>
+    <div class="form-row"><input id="fFTitle" value="${esc(e.title||'')}"></div>
+    <div class="form-row"><label>标签</label><div class="tag-grid" id="fTags">${tagOpts}<span class="tag-chip create" onclick="createTag()">+ 新建标签</span></div></div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:12px">📎 ${e.fileName||'文件'} · ${((e.fileSize||0)/1024/1024).toFixed(1)}MB</p>
+    <button class="btn btn-primary" onclick="updateEntry('${e.id}','file')">更新</button>
+    <button class="btn btn-outline" onclick="closeModal()">取消</button>`;
+  document.getElementById('modal').classList.add('show');
+};
+
+function getSelectedTags(){
+  const chips=document.querySelectorAll('#fTags .tag-chip.selected');
+  return Array.from(chips).map(c=>c.dataset.tid);
+}
+
+window.saveEntry=async function(type){
+  let title,content,tags_,dateTime,repeat;
+  if(type==='text'){
+    title=document.getElementById('fTitle')?.value.trim();
+    content=document.getElementById('fContent')?.value.trim();
+    if(!title){toast('请输入标题');return}
+    tags_=getSelectedTags();
+  }else if(type==='reminder'){
+    title=document.getElementById('fRTitle')?.value.trim();
+    dateTime=document.getElementById('fRTime')?.value;
+    repeat=document.getElementById('fRRepeat')?.value;
+    if(!title||!dateTime){toast('请填写标题和时间');return}
+    tags_=getSelectedTags();
+  }
+  const entry={type,title:title||'无标题',content:content||'',tags:tags_||[],isPinned:false,
+    createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+  if(type==='reminder'){entry.dateTime=dateTime;entry.repeat=repeat;entry.completed=false}
+  await dbPut('entries',entry);
+  entries.unshift(entry);
+  closeModal();
+  renderHome();
+  if(type==='reminder') scheduleNotification(entry);
+  toast('已保存 ✅');
+};
+
+window.updateEntry=async function(id,type){
+  const e=entries.find(x=>x.id===id);
+  if(!e) return;
+  if(type==='text'){
+    e.title=document.getElementById('fTitle')?.value.trim()||e.title;
+    e.content=document.getElementById('fContent')?.value.trim()||'';
+    e.tags=getSelectedTags();
+  }else if(type==='reminder'){
+    e.title=document.getElementById('fRTitle')?.value.trim()||e.title;
+    e.dateTime=document.getElementById('fRTime')?.value||e.dateTime;
+    e.repeat=document.getElementById('fRRepeat')?.value||e.repeat;
+    e.completed=document.getElementById('fRCompleted')?.checked||false;
+    e.tags=getSelectedTags();
+  }else if(type==='audio'){
+    e.title=document.getElementById('fATitle')?.value.trim()||e.title;
+    e.tags=getSelectedTags();
+  }else if(type==='file'){
+    e.title=document.getElementById('fFTitle')?.value.trim()||e.title;
+    e.tags=getSelectedTags();
+  }
+  e.updatedAt=new Date().toISOString();
+  await dbPut('entries',e);
+  closeModal();
+  renderHome();
+  toast('已更新 ✅');
+};
+
+// ==================== AUDIO RECORDING ====================
+let mediaRecorder=null,audioChunks=[],recTimer=null,recSeconds=0;
+
+let recStream=null;
+
+window.toggleRec=function(){
+  const btn=document.getElementById('recBtn');
+  if(mediaRecorder&&mediaRecorder.state==='recording'){
+    mediaRecorder.stop();
+    clearInterval(recTimer);
+    if(recStream){recStream.getTracks().forEach(t=>t.stop());recStream=null;}
+    btn.classList.remove('recording');
+    document.getElementById('saveAudioBtn').disabled=false;
+    document.getElementById('recTime').textContent=fmtDuration(recSeconds);
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(stream=>{
+    recStream=stream;
+    audioChunks=[];recSeconds=0;
+    // Pick best supported mime type
+    const mimes=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus','audio/wav'];
+    let mime='';
+    for(const m of mimes){if(MediaRecorder.isTypeSupported(m)){mime=m;break}}
+    const opts=mime?{mimeType:mime}:{};
+    mediaRecorder=new MediaRecorder(stream,opts);
+    mediaRecorder.ondataavailable=e=>{if(e.data&&e.data.size>0) audioChunks.push(e.data)};
+    mediaRecorder.onstop=()=>{if(recStream){recStream.getTracks().forEach(t=>t.stop());recStream=null}};
+    mediaRecorder.onerror=()=>{toast('录音出错，请重试');btn.classList.remove('recording')};
+    mediaRecorder.start(200);
+    btn.classList.add('recording');
+    document.getElementById('saveAudioBtn').disabled=true;
+    recTimer=setInterval(()=>{
+      recSeconds++;
+      document.getElementById('recTime').textContent=fmtDuration(recSeconds);
+      animateWave();
+    },200);
+  }).catch(e=>{toast('无法访问麦克风: '+e.message);console.error(e)});
+};
+
+function animateWave(){
+  const w=document.getElementById('recWave');
+  if(!w) return;
+  let h='';
+  for(let i=0;i<20;i++){const rh=10+Math.random()*30;h+=`<div class="bar" style="height:${rh}px"></div>`}
+  w.innerHTML=h;
+}
+
+window.saveAudio=async function(){
+  const title=document.getElementById('fATitle')?.value.trim()||'录音'+(entries.filter(e=>e.type==='audio').length+1);
+  if(!audioChunks.length){toast('请先录音');return}
+  const blob=new Blob(audioChunks,{type:mediaRecorder?.mimeType||'audio/webm'});
+  const buf=await blob.arrayBuffer();
+  const entry={
+    type:'audio',title,duration:recSeconds,
+    audioData:Array.from(new Uint8Array(buf)),
+    tags:getSelectedTags(),isPinned:false,
+    createdAt:new Date().toISOString()
+  };
+  await dbPut('entries',entry);
+  entries.unshift(entry);
+  audioChunks=[];recSeconds=0;
+  closeModal();renderHome();toast('录音已保存 ✅');
+};
+
+// Playback
+let playback=null;
+window.playAudio=async function(id){
+  if(playback){playback.pause();playback=null;return}
+  const e=await dbGet('entries',id);
+  if(!e||!e.audioData){toast('无录音数据');return}
+  const blob=new Blob([new Uint8Array(e.audioData)],{type:'audio/webm'});
+  playback=new Audio(URL.createObjectURL(blob));
+  playback.onended=()=>{playback=null};
+  playback.play();
+  toast('正在播放...');
+};
+
+// ==================== FILE ====================
+window.onFileSelect=function(){
+  const f=document.getElementById('fFile')?.files?.[0];
+  if(f){
+    document.getElementById('fileInfo').textContent=`已选择: ${f.name} (${(f.size/1024/1024).toFixed(1)}MB)`;
+    document.getElementById('saveFileBtn').disabled=false;
+  }
+};
+
+window.saveFile=async function(){
+  const f=document.getElementById('fFile')?.files?.[0];
+  if(!f){toast('请选择文件');return}
+  const title=document.getElementById('fFTitle')?.value.trim()||f.name;
+  const buf=await f.arrayBuffer();
+  const entry={
+    type:'file',title,fileName:f.name,fileType:f.type,fileSize:f.size,
+    fileData:Array.from(new Uint8Array(buf)),
+    tags:getSelectedTags(),isPinned:false,
+    createdAt:new Date().toISOString()
+  };
+  await dbPut('entries',entry);
+  entries.unshift(entry);
+  closeModal();renderHome();toast('文件已保存 ✅');
+};
+
+window.downloadFile=async function(id){
+  const e=await dbGet('entries',id);
+  if(!e||!e.fileData){toast('无文件数据');return}
+  const blob=new Blob([new Uint8Array(e.fileData)],{type:e.fileType||'application/octet-stream'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=e.fileName;a.click();
+};
+
+// ==================== TAGS ====================
+window.createTag=function(){
+  const name=prompt('新建标签名称：');
+  if(!name||!name.trim()) return;
+  const tag={id:'t'+Date.now().toString(36),name:name.trim(),color:TAG_COLORS[Math.floor(Math.random()*TAG_COLORS.length)]};
+  tags.push(tag);
+  dbPut('tags',tag);
+  toast('标签已创建');
+  // Refresh tag section in modal
+  const tagGrid=document.getElementById('fTags');
+  if(tagGrid){
+    const chip=document.createElement('span');
+    chip.className='tag-chip selected';
+    chip.dataset.tid=tag.id;
+    chip.style.borderColor=tag.color;
+    chip.textContent=tag.name;
+    chip.onclick=function(){this.classList.toggle('selected')};
+    tagGrid.insertBefore(chip,tagGrid.lastElementChild);
+  }
+  renderTagManage();
+};
+
+function renderTagManage(){
+  const el=document.getElementById('tagManageList');
+  if(!el) return;
+  let h='';
+  for(const t of tags){
+    h+=`<span class="tag-chip" style="background:${t.color}20;color:${t.color};border-color:${t.color}" title="点击删除" onclick="deleteTag('${t.id}')">${t.name} ✕</span>`;
+  }
+  h+=`<span class="tag-chip create" onclick="createTag()">+ 新增</span>`;
+  el.innerHTML=h;
+}
+
+window.deleteTag=async function(id){
+  if(tags.length<=2){toast('至少保留2个标签');return}
+  if(!confirm('删除该标签？记录不受影响。')) return;
+  await dbDel('tags',id);
+  tags=tags.filter(t=>t.id!==id);
+  renderTagManage();renderHome();
+  toast('标签已删除');
+};
+
+// ==================== CALENDAR ====================
+function renderCalendar(){
+  const now=new Date();
+  if(!calYear){calYear=now.getFullYear();calMonth=now.getMonth()}
+  document.getElementById('calMonth').textContent=`${calYear}年${calMonth+1}月`;
+  const grid=document.getElementById('calGrid');
+  const labels='日一二三四五六'.split('');
+  let h=labels.map(d=>`<div class="cal-day-label">${d}</div>`).join('');
+
+  const firstDay=new Date(calYear,calMonth,1).getDay();
+  const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+  const today=new Date();
+  const todayStr=`${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
+
+  // Entry dates in this month
+  const entryDates=new Set();
+  for(const e of entries){
+    const d=new Date(e.createdAt);
+    if(d.getFullYear()===calYear&&d.getMonth()===calMonth) entryDates.add(d.getDate());
+  }
+
+  for(let i=0;i<firstDay;i++) h+=`<div class="cal-day gray"></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const isToday=calYear===today.getFullYear()&&calMonth===today.getMonth()&&d===today.getDate();
+    const hasE=entryDates.has(d);
+    const sel=selectedDay&&selectedDay.y===calYear&&selectedDay.m===calMonth&&selectedDay.d===d;
+    h+=`<div class="cal-day${isToday?' today':''}${hasE?' has-entries':''}${sel?' selected':''}" style="${sel?'background:var(--blue);color:#fff':''}" onclick="selectDay(${d})">${d}</div>`;
+  }
+  grid.innerHTML=h;
+  if(selectedDay) renderDayEntries();
+}
+
+window.calShift=function(dir){
+  calMonth+=dir;
+  if(calMonth>11){calMonth=0;calYear++}
+  if(calMonth<0){calMonth=11;calYear--}
+  selectedDay=null;
+  renderCalendar();
+};
+
+window.selectDay=function(d){
+  selectedDay={y:calYear,m:calMonth,d};
+  renderCalendar();
+  renderDayEntries();
+};
+
+function renderDayEntries(){
+  const el=document.getElementById('dayEntries');
+  if(!selectedDay){el.innerHTML='';return}
+  const start=new Date(selectedDay.y,selectedDay.m,selectedDay.d).toISOString().slice(0,10);
+  const end=new Date(selectedDay.y,selectedDay.m,selectedDay.d+1).toISOString().slice(0,10);
+  const dayEntries=entries.filter(e=>e.createdAt>=start&&e.createdAt<end);
+
+  if(dayEntries.length===0){
+    el.innerHTML=`<h4>${selectedDay.m+1}月${selectedDay.d}日</h4><p style="color:var(--text2);font-size:13px">这天没有记录</p>`;
+    return;
+  }
+  let h=`<h4>${selectedDay.m+1}月${selectedDay.d}日 · ${dayEntries.length}条记录</h4>`;
+  for(const e of dayEntries){
+    const time=new Date(e.createdAt).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+    h+=`<div class="card" onclick="openEntry('${e.id}')" style="margin-bottom:8px">
+      <span style="font-size:14px;font-weight:500">${getIcon(e)} ${esc(e.title||'无标题')}</span>
+      <span style="font-size:11px;color:var(--text2);float:right">${time}</span>
+    </div>`;
+  }
+  el.innerHTML=h;
+}
+
+// ==================== SEARCH ====================
+window.doSearch=function(){
+  const q=(document.getElementById('searchBox')?.value||'').toLowerCase();
+  const el=document.getElementById('searchResults');
+  if(!q){el.innerHTML='';return}
+  const results=entries.filter(e=>
+    (e.title||'').toLowerCase().includes(q)||
+    (e.content||'').toLowerCase().includes(q)||
+    (e.fileName||'').toLowerCase().includes(q)
+  );
+  if(results.length===0){el.innerHTML=`<div class="empty"><div>🔍</div><p>没有找到 "${esc(q)}"</p></div>`;return}
+  let h='';
+  for(const e of results){
+    const time=new Date(e.createdAt).toLocaleString('zh-CN');
+    h+=`<div class="card" onclick="openEntry('${e.id}')">
+      <span style="font-weight:600">${getIcon(e)} ${esc(e.title||'无标题')}</span>
+      <div style="font-size:12px;color:var(--text2);margin-top:4px">${esc(getPreview(e).slice(0,80))}</div>
+      <div style="font-size:11px;color:var(--text2);margin-top:6px">${time}</div>
+    </div>`;
+  }
+  el.innerHTML=h;
+};
+
+// ==================== EXPORT / IMPORT ====================
+window.exportData=function(){
+  const data={version:1,exportedAt:new Date().toISOString(),entries,tags};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`我的记录_备份_${new Date().toISOString().slice(0,10)}.json`;a.click();
+  toast('备份已下载 ✅');
+};
+
+window.importData=function(input){
+  if(!confirm('导入将覆盖现有数据，确定继续？')){input.value='';return}
+  const file=input.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=async function(){
+    try{
+      const data=JSON.parse(reader.result);
+      // Clear existing
+      const tx=db.transaction(['entries','tags'],'readwrite');
+      await new Promise(r=>{tx.objectStore('entries').clear();tx.objectStore('tags').clear();tx.oncomplete=r});
+      for(const t of data.tags||[]) await dbPut('tags',t);
+      for(const e of data.entries||[]) await dbPut('entries',e);
+      await loadAll();
+      renderHome();renderCalendar();renderSettings();
+      toast('数据恢复成功 ✅');
+    }catch(err){toast('文件格式错误')}
+  };
+  reader.readAsText(file);
+  input.value='';
+};
+
+window.clearAllData=function(){
+  if(!confirm('⚠️ 确定要清除所有数据吗？此操作不可恢复！\n\n建议先导出备份。')) return;
+  if(!confirm('再次确认：清除所有文字、录音、文件、提醒？')) return;
+  const tx=db.transaction(['entries','tags'],'readwrite');
+  Promise.all([
+    new Promise(r=>{tx.objectStore('entries').clear();tx.objectStore('tags').clear();tx.oncomplete=r})
+  ]).then(async()=>{
+    for(const t of DEFAULT_TAGS) await dbPut('tags',t);
+    await loadAll();
+    renderHome();renderCalendar();renderSettings();
+    toast('已全部清除');
+  });
+};
+
+// ==================== SETTINGS ====================
+function renderSettings(){
+  // Stats
+  const now=new Date();
+  const weekAgo=new Date(now-7*86400000);
+  document.getElementById('statsGrid').innerHTML=`
+    <div class="stat-card"><div class="stat-num">${entries.length}</div><div class="stat-label">总记录数</div></div>
+    <div class="stat-card"><div class="stat-num">${entries.filter(e=>new Date(e.createdAt)>=weekAgo).length}</div><div class="stat-label">本周新增</div></div>
+    <div class="stat-card"><div class="stat-num">${entries.filter(e=>e.type==='text').length}</div><div class="stat-label">文字笔记</div></div>
+    <div class="stat-card"><div class="stat-num">${entries.filter(e=>e.type==='reminder'&&!e.completed).length}</div><div class="stat-label">待办提醒</div></div>
+  `;
+  renderTagManage();
+}
+
+// ==================== REMINDER NOTIFICATION ====================
+let alertedReminders=new Set();
+let reminderAlertTimer=null;
+
+function scheduleNotification(e){
+  const target=new Date(e.dateTime).getTime();
+  const delay=target-Date.now();
+  if(delay>0&&delay<2147483647){
+    setTimeout(()=>{fireReminder(e)},delay);
+  }
+}
+
+function fireReminder(e){
+  // Browser notification
+  if('Notification' in window&&Notification.permission==='granted'){
+    new Notification('⏰ 提醒时间到',{body:e.title,icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%23f0a040"/><text x="50" y="68" text-anchor="middle" fill="white" font-size="55">⏰</text></svg>',vibrate:[200,100,200]});
+  }
+  // In-app screen alert - always shown
+  showReminderAlert(e);
+}
+
+function showReminderAlert(e){
+  // Flash the screen with a reminder popup
+  const overlay=document.createElement('div');
+  overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;display:flex;align-items:center;justify-content:center;animation:fadeIn .2s';
+  overlay.innerHTML=`<div style="background:#fff;border-radius:20px;padding:32px 24px;margin:20px;text-align:center;max-width:360px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:slideUp .3s ease-out">
+    <div style="font-size:56px;margin-bottom:12px">⏰</div>
+    <h3 style="font-size:20px;margin-bottom:6px">提醒时间到</h3>
+    <p style="font-size:16px;color:#666;margin-bottom:20px;line-height:1.5">${esc(e.title||'无标题')}</p>
+    <p style="font-size:12px;color:#999;margin-bottom:20px">${new Date(e.dateTime).toLocaleString('zh-CN')}</p>
+    <button class="btn btn-primary" style="margin-bottom:8px" id="dismissReminder">我知道了</button>
+    <button class="btn btn-outline btn-sm" id="snoozeReminder">10分钟后提醒</button>
+  </div>`;
+  document.body.appendChild(overlay);
+
+  function dismiss(){
+    overlay.remove();
+    if(!e.repeat||e.repeat==='none'){
+      e.completed=true;
+      dbPut('entries',e);
+      renderHome();
+    }
+  }
+
+  overlay.querySelector('#dismissReminder').onclick=dismiss;
+  overlay.querySelector('#snoozeReminder').onclick=()=>{
+    overlay.remove();
+    // Snooze 10 min
+    const nd=new Date(Date.now()+10*60000);
+    e.dateTime=nd.toISOString().slice(0,16);
+    dbPut('entries',e);
+    scheduleNotification(e);
+    toast('已推迟10分钟');
+  };
+  // Vibrate if supported
+  if(navigator.vibrate) navigator.vibrate([300,150,300,150,300]);
+
+  // Beep sound via oscillator
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    const osc=ctx.createOscillator();
+    const gain=ctx.createGain();
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.frequency.value=800;osc.type='sine';
+    gain.gain.value=.15;
+    osc.start();
+    setTimeout(()=>{osc.stop();ctx.close()},600);
+  }catch(_){}
+}
+
+function checkReminders(){
+  const now=new Date();
+  for(const e of entries){
+    if(e.type!=='reminder'||e.completed||!e.dateTime) continue;
+    const dt=new Date(e.dateTime);
+    if(dt<=now&&!alertedReminders.has(e.id)){
+      alertedReminders.add(e.id);
+      fireReminder(e);
+      if(e.repeat==='none'){
+        e.completed=true;
+        dbPut('entries',e);
+      }else{
+        const nd=new Date(dt);
+        if(e.repeat==='daily') nd.setDate(nd.getDate()+1);
+        else if(e.repeat==='weekly') nd.setDate(nd.getDate()+7);
+        else if(e.repeat==='monthly') nd.setMonth(nd.getMonth()+1);
+        e.dateTime=nd.toISOString().slice(0,16);
+        dbPut('entries',e);
+        alertedReminders.delete(e.id);
+      }
+    }
+  }
+  // Also refresh entries from DB to stay in sync
+  dbAll('entries').then(fresh=>{entries=fresh});
+}
+
+// ==================== UTILS ====================
+window.closeModal=function(){
+  document.getElementById('modal').classList.remove('show');
+  if(mediaRecorder&&mediaRecorder.state==='recording'){
+    mediaRecorder.stop();
+    clearInterval(recTimer);
+    if(recStream){recStream.getTracks().forEach(t=>t.stop());recStream=null;}
+  }
+  audioChunks=[];recSeconds=0;
+};
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+function updateNavDate(){
+  const now=new Date();
+  const week='日一二三四五六';
+  document.getElementById('navDate').textContent=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 星期${week[now.getDay()]}`;
+}
+
+// ==================== INIT ====================
+async function init(){
+  await openDB();
+  await loadAll();
+  updateNavDate();
+  setInterval(updateNavDate,60000);
+  setInterval(checkReminders,30000);
+  if(password){document.getElementById('lockMsg').textContent='输入密码解锁';document.getElementById('lockScreen').classList.add('show');document.body.classList.add('lock');
+    setTimeout(()=>document.querySelector('#pinInputs input')?.focus(),300)}
+  else{document.getElementById('lockMsg').textContent='设置新密码（4位数字）'}
+  renderHome();
+  if('Notification' in window&&Notification.permission==='default') Notification.requestPermission();
+  // Schedule all pending reminders
+  for(const e of entries){
+    if(e.type==='reminder'&&!e.completed&&e.dateTime) scheduleNotification(e);
+  }
+}
+init();
+</script>
+</body>
+</html>
